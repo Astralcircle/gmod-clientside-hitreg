@@ -20,9 +20,6 @@ CreateConVar(
 	"clhr_nofirebulletsincallback", "0", FCVAR_ARCHIVE,
 	"prevent bullets from being fired inside the callbacks of client-registered hits"
 )
-CreateConVar(
-	"clhr_printshots", "0"
-)
 local clhr_enabled = GetConVar("clhr_enabled")
 local clhr_subtick = GetConVar("clhr_subtick")
 
@@ -46,7 +43,6 @@ local function setwanthit(ply, info, shots, vic, hbox, norm, normdist, subtick)
 	local count = whit and whit.count or 0
 
 	if count > MAX_PENDING_HITS then
-		CLHR.Debug(ply, vic, info, "Fail: Too many wanted hits")
 		return
 	end
 
@@ -227,9 +223,7 @@ net.Receive("CLHR", function(_, ply)
 				local ehit = ply.CLHR_earlyHit
 				local count = ehit and ehit.count or 0
 
-				if count > MAX_PENDING_HITS then
-					CLHR.Debug(ply, vic, cmd, "Fail: Too many early hits")
-				else
+				if count <= MAX_PENDING_HITS then
 					ply.CLHR_earlyHit = {
 						cmd = cmd,
 						shots = shots,
@@ -243,8 +237,6 @@ net.Receive("CLHR", function(_, ply)
 						subtick = subtick,
 					}
 				end
-			else
-				CLHR.Debug(ply, vic, cmd, "Fail: Message arrived too late")
 			end
 		end
 

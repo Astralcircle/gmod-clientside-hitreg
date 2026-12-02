@@ -1,11 +1,6 @@
 AddCSLuaFile()
-AddCSLuaFile("clhr/cami.lua")
-AddCSLuaFile("clhr/sh_debug.lua")
 AddCSLuaFile("clhr/cl_clhr.lua")
 AddCSLuaFile("clhr/cl_subtick.lua")
-AddCSLuaFile("clhr/cl_debug.lua")
-include("clhr/cami.lua")
-include("clhr/sh_debug.lua")
 
 local CLHR = CLHR
 
@@ -79,10 +74,8 @@ end
 if CLIENT then
 	include("clhr/cl_clhr.lua")
 	include("clhr/cl_subtick.lua")
-	include("clhr/cl_debug.lua")
 else
 	include("clhr/sv_clhr.lua")
-	include("clhr/sv_debug.lua")
 end
 
 -- prevent replay attacks
