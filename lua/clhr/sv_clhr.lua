@@ -21,7 +21,6 @@ CreateConVar(
 	"prevent bullets from being fired inside the callbacks of client-registered hits"
 )
 local clhr_enabled = GetConVar("clhr_enabled")
-local clhr_subtick = GetConVar("clhr_subtick")
 
 util.AddNetworkString("CLHR")
 
@@ -35,7 +34,7 @@ local ENT_INDEX_BITS = CLHR.ENT_INDEX_BITS
 local MAX_TRACE_LENGTH = CLHR.MAX_TRACE_LENGTH
 local MAX_PENDING_HITS = CLHR.MAX_PENDING_HITS
 
-local function setwanthit(ply, info, shots, vic, hbox, norm, normdist, subtick)
+local function setwanthit(ply, info, shots, vic, hbox, norm, normdist)
 	local shotinfo = info[shots]
 	info[shots] = nil
 
@@ -55,8 +54,7 @@ local function setwanthit(ply, info, shots, vic, hbox, norm, normdist, subtick)
 		norm = norm,
 		normdist = normdist,
 		nxt = ply.CLHR_wantHit,
-		count = count + 1,
-		subtick = subtick,
+		count = count + 1
 	}
 end
 
@@ -118,7 +116,7 @@ local function callback(ply, trace, dmginfo, info)
 			if prev then
 				prev.nxt = ehit.nxt
 			end
-			setwanthit(ply, info, info.shots, ehit.vic, ehit.hbox, ehit.norm, ehit.normdist, ehit.subtick)
+			setwanthit(ply, info, info.shots, ehit.vic, ehit.hbox, ehit.norm, ehit.normdist)
 		end
 		prev = ehit
 		ehit = ehit.nxt
@@ -178,11 +176,6 @@ net.Receive("CLHR", function(_, ply)
 	local cmd = net.ReadUInt(31)
 	local info = ply.CLHR_bulletInfo
 	local vic, lastidx, lasthbox
-	local subtick
-
-	if clhr_subtick:GetBool() and net.ReadBool() then
-		subtick = net.ReadVector()
-	end
 
 	for _ = 1, MAX_PENDING_HITS do
 		local shots = net.ReadBool() and 1 + net.ReadUInt(5) or 0
@@ -201,7 +194,7 @@ net.Receive("CLHR", function(_, ply)
 
 		if IsValid(vic) and not CLHR.IsDead(vic) then
 			if info and info[shots] and info.cmd == cmd then
-				setwanthit(ply, info, shots, vic, hbox, norm, normdist, subtick)
+				setwanthit(ply, info, shots, vic, hbox, norm, normdist)
 			elseif info or cmd > (ply.CLHR_expiredCmd or 0) then
 				local ehit = ply.CLHR_earlyHit
 				local count = ehit and ehit.count or 0
@@ -216,8 +209,7 @@ net.Receive("CLHR", function(_, ply)
 						norm = norm,
 						normdist = normdist,
 						nxt = ehit,
-						count = count + 1,
-						subtick = subtick,
+						count = count + 1
 					}
 				end
 			end

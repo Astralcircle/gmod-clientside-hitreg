@@ -1,6 +1,5 @@
 AddCSLuaFile()
 AddCSLuaFile("clhr/cl_clhr.lua")
-AddCSLuaFile("clhr/cl_subtick.lua")
 
 local CLHR = CLHR
 
@@ -23,14 +22,6 @@ local clhr_shotguns = CreateConVar(
 local clhr_targetbits = CreateConVar(
 	"clhr_targetbits", "255", FCVAR_ARCHIVE + FCVAR_REPLICATED,
 	"1 = players, 2 = npcs, 4 = nextbots, 8 = vehicles, 16 = weapons, 32 = ragdolls, 64 = props, 128 = other"
-)
-local clhr_subtick = CreateConVar(
-	"clhr_subtick", "0", FCVAR_ARCHIVE + FCVAR_REPLICATED,
-	"subtick hitreg simulation (very experimental, not recommended)"
-)
-local clhr_subtick_aimcorrect = CreateConVar(
-	"clhr_subtick_aimcorrect", "1", FCVAR_ARCHIVE + FCVAR_REPLICATED,
-	"also override bullet direction to track the predicted target's bone position at fire time."
 )
 
 local propclasses = {
@@ -73,7 +64,6 @@ end
 
 if CLIENT then
 	include("clhr/cl_clhr.lua")
-	include("clhr/cl_subtick.lua")
 else
 	include("clhr/sv_clhr.lua")
 end
@@ -119,10 +109,6 @@ hook.Add("EntityFireBullets", "CLHR_EntityFireBullets", function(ply, data)
 	if ply == GetPredictionPlayer() and not ply:IsBot() then
 		if CLHR.IgnoreBulletPlayer == ply and CLHR.IgnoreBulletTime == CurTime() then
 			return false
-		end
-
-		if CLHR.Subtick and clhr_subtick:GetBool() then
-			CLHR.Subtick.OnFireBullets(ply, data)
 		end
 
 		if ply.CLHR_fixedShootPos and ply:Alive() and data.Src == ply:GetShootPos() then

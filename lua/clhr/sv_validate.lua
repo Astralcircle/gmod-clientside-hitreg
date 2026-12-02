@@ -3,7 +3,6 @@ local CLHR = CLHR
 local sqrt, ceil, max = math.sqrt, math.ceil, math.max
 
 local clhr_supertolerant = GetConVar("clhr_supertolerant")
-local clhr_subtick = GetConVar("clhr_subtick")
 local clhr_tolerance = GetConVar("clhr_tolerance")
 local clhr_tolerance_nolc = GetConVar("clhr_tolerance_nolc")
 local clhr_tolerance_ping = GetConVar("clhr_tolerance_ping")
@@ -197,35 +196,12 @@ function CLHR.Validate(ply, whit, lc)
 	end
 
 	local start = shotinfo.startpos
-
-	if whit.subtick then
-		local vel = ply:GetVelocity()
-		local maxdist = TICKINTERVAL * (
-			vel:LengthSqr() > 1024 ^ 2 and vel:Length() or 1024
-		)
-
-		local td = tracedata
-		td.start = start
-		td.endpos = whit.subtick
-
-		if td.start:DistToSqr(td.endpos) > maxdist * maxdist then
-			td.endpos = td.endpos - td.start
-			td.endpos:Normalize()
-			td.endpos:Mul(maxdist)
-			td.endpos:Add(start)
-		end
-
-		td.filter = ply
-		-- TODO: should probably use a hull trace...?
-		start = util.TraceLine(td).HitPos
-	end
-
 	local hitpos = LocalToWorld(vec, angle_zero, pos, ang)
 
 	local tol, distsqr, lerp
 	local viclagcomp = vic:IsLagCompensated()
 
-	if not (clhr_supertolerant:GetBool() or clhr_subtick:GetBool()) then
+	if not clhr_supertolerant:GetBool() then
 		if start:DistToSqr(hitpos) > info.distsqr then
 			return
 		end
