@@ -1,6 +1,5 @@
 local CLHR = CLHR
 
-local maxply_bits = CLHR.maxply_bits
 local maxplayers = CLHR.maxplayers
 
 local function send2server(head)
