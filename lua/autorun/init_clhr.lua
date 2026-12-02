@@ -3,14 +3,6 @@ if game.SinglePlayer() then
 end
 
 CLHR = CLHR or {}
-CLHR.Exceptions = CLHR.Exceptions or {
-	weapon_zm_improvised = true,
-}
+CLHR.Exceptions = CLHR.Exceptions or {}
 
 include("clhr/sh_clhr.lua")
-
-hook.Add("PreGamemodeLoaded", "CLHR_TTTFOFIntegration", function()
-	if TTT_FOF then
-		TTT_FOF.ClientsideHitreg = "CLHR"
-	end
-end)

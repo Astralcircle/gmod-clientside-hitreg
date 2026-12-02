@@ -101,10 +101,6 @@ local function dohits(ply, hit, lc)
 		pending = info
 		vic:DispatchTraceAttack(dmginfo, trace)
 		pending = nil
-
-		if CLHR.NotifyDebugEvent then
-			CLHR.NotifyDebugEvent(ply, info.cmd, vic, true, "Success!", trace.HitPos)
-		end
 	end
 
 	CLHR.IgnoreBulletPlayer = nil
@@ -137,7 +133,6 @@ function CLHR.OnSetupMove(ply, mv)
 		local tick = engine.TickCount()
 
 		if whit.tick ~= tick - 1 and whit.tick ~= tick then
-			CLHR.Debug(ply, whit.vic, whit.info, "Fail: Bad tick count")
 			continue
 		end
 
@@ -159,18 +154,3 @@ function CLHR.OnSetupMove(ply, mv)
 		return dohits(ply, hit, lagcomp)
 	end
 end
-
-local gesturetimes = {
-	quick_yes = 3,
-	quick_no = 3,
-	quick_see = 4,
-	quick_check = 2,
-	quick_suspect = 2,
-}
-
-hook.Add("TTTPlayerRadioCommand", "CLHR_TTTRadio", function(ply, msg)
-	local gtime = gesturetimes[msg]
-	if gtime then
-		ply.CLHR_tttGesture = CurTime() + gtime
-	end
-end)

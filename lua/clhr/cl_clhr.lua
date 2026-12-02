@@ -1,21 +1,12 @@
 local CLHR = CLHR
 
-local clhr_subtick = GetConVar("clhr_subtick")
+local maxply_bits = CLHR.maxply_bits
 local maxplayers = CLHR.maxplayers
 
 local function send2server(head)
 	net.Start("CLHR", true)
 
 	net.WriteUInt(head.cmd, 31)
-
-	if clhr_subtick:GetBool() then
-		if head.subtick then
-			net.WriteBool(true)
-			net.WriteVector(head.subtick)
-		else
-			net.WriteBool(false)
-		end
-	end
 
 	local lastvic, lasthbox
 	local msg = head
@@ -211,8 +202,7 @@ local function callback(ply, trace, dmginfo, info)
 		vic = vic:EntIndex() - 1,
 		hbox = hbox,
 		norm = norm,
-		dist = dist,
-		subtick = info.subtick,
+		dist = dist
 	}
 
 	if info.shotgun then
@@ -223,31 +213,17 @@ local function callback(ply, trace, dmginfo, info)
 	end
 end
 
-local info
-
-function CLHR.OnFireBullets(ply, data, wep, fixedshotgun, cmd, lastShotCmd)
+function CLHR.OnFireBullets(ply, data, wep, shotgun, cmd, lastShotCmd)
 	if cmd == lastShotCmd then
-		if not fixedshotgun
-			or not info
-			or info.cmd ~= cmd
-			or info.wep ~= wep
-			or info.src ~= data.Src
-		then
-			return
-		end
-	else
-		info = {
-			cmd = cmd,
-			shots = -1,
-			wep = wep,
-			src = data.Src or Vector(),
-			shotgun = fixedshotgun ~= nil,
-		}
+		return
 	end
 
-	if data.CLHR_Subtick then
-		info.subtick = data.CLHR_Subtick
-	end
+	local info = {
+		cmd = cmd,
+		shots = -1,
+		src = data.Src or Vector(),
+		shotgun = shotgun,
+	}
 
 	data.Callback = CLHR.ReplaceCallback(data.Callback, callback, info)
 end

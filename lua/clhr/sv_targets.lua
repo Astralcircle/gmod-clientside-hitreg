@@ -3,7 +3,6 @@ local CLHR = CLHR
 local max = math.max
 
 local clhr_supertolerant = GetConVar("clhr_supertolerant")
-local clhr_subtick = GetConVar("clhr_subtick")
 local clhr_raybox = CreateConVar(
 	"clhr_raybox", "384", FCVAR_ARCHIVE,
 	"swept-box half-extent for the candidate search along the bullet ray"
@@ -115,9 +114,7 @@ end
 
 local function isdead(e)
 	if e:IsPlayer() then
-		if not e:Alive()
-			or GAMEMODE_NAME == "terrortown" and not e:IsTerror() -- ttt spectators are "alive"
-		then
+		if not e:Alive() then
 			return true
 		end
 	elseif e:Health() <= 0
@@ -186,7 +183,7 @@ end
 function CLHR.GetPossibleTargets(ply, start, dir, info)
 	local out = {}
 	local ndir = -dir
-	local supertol = clhr_supertolerant:GetBool() or clhr_subtick:GetBool()
+	local supertol = clhr_supertolerant:GetBool()
 
 	local search_distance = (info and info.distance) or MAX_TRACE_LENGTH
 	local search_endpos = start + dir * search_distance

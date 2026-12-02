@@ -3,11 +3,9 @@ local CLHR = CLHR
 local sqrt, ceil, max = math.sqrt, math.ceil, math.max
 
 local clhr_supertolerant = GetConVar("clhr_supertolerant")
-local clhr_subtick = GetConVar("clhr_subtick")
 local clhr_tolerance = GetConVar("clhr_tolerance")
 local clhr_tolerance_nolc = GetConVar("clhr_tolerance_nolc")
 local clhr_tolerance_ping = GetConVar("clhr_tolerance_ping")
-local clhr_printshots = GetConVar("clhr_printshots")
 
 local TICKINTERVAL = engine.TickInterval()
 local TICKRATE = 1 / TICKINTERVAL
@@ -32,35 +30,6 @@ for _, name in ipairs{
 end
 CLHR.DMGINFO_FIELDS = DMGINFO_FIELDS
 
-local function dbg(ply, vic, info, fmt, ...)
-	local wantPrint = clhr_printshots:GetBool()
-	local wantEvent = CLHR.NotifyDebugEvent ~= nil
-
-	if not (wantPrint or wantEvent) then
-		return
-	end
-
-	local args = select("#", ...) > 0 and {...} or nil
-	local msg = args and fmt:format(...) or fmt
-
-	if wantPrint then
-		print(("[CLHR] %s (%s, [%d]%s, %d)"):format(
-			msg,
-			ply:Nick(),
-			IsValid(vic) and vic:EntIndex() or 0,
-			IsValid(vic) and (vic:IsPlayer() and vic:Nick() or vic:GetClass()) or "NULL",
-			isnumber(info) and info or info.cmd
-		))
-	end
-
-	if wantEvent and msg:sub(1, 8) ~= "Success!" then
-		local cmd = isnumber(info) and info or info.cmd
-		CLHR.NotifyDebugEvent(ply, cmd, vic, false, msg, nil)
-	end
-end
-
-CLHR.Debug = dbg
-
 local function getinterp(p)
 	return max(
 		p:GetInfoNum("cl_interp", 0.1),
@@ -71,27 +40,8 @@ end
 CLHR.GetInterp = getinterp
 
 local function calctolerance(e, hbox, set, bone)
-	if set and e:IsPlayer() then
-		local crt = CurTime()
-		local hitgroup = e:GetHitBoxHitGroup(hbox, set)
-
-		if hitgroup == HITGROUP_RIGHTLEG then
-			if TTT_FOF and crt < e:GetNW2Float("TTT_FOF_Kicking") then
-				return 64
-			end
-		elseif hitgroup == HITGROUP_HEAD
-			or hitgroup == HITGROUP_CHEST
-			or hitgroup == HITGROUP_LEFTARM
-			or hitgroup == HITGROUP_RIGHTARM
-		then
-			if crt < (e.CLHR_tttGesture or 0) then
-				return 64
-			end
-		end
-
-		if crt < (e.CLHR_airDuck or 0) then
-			return 36
-		end
+	if set and e:IsPlayer() and CurTime() < (e.CLHR_airDuck or 0) then
+		return 36
 	end
 
 	if e:HasBoneManipulations() and (
@@ -115,7 +65,6 @@ local function resolveHitbox(ply, whit, vic, hbox, info, shotinfo, mdl, tbl)
 	local pos, ang = tbl.pos[1 + hbox], tbl.ang[1 + hbox]
 
 	if not (pos and ang) then
-		dbg(ply, vic, info, "Fail: Hitbox %d is non-solid", hbox)
 		return
 	end
 
@@ -130,7 +79,6 @@ local function resolveHitbox(ply, whit, vic, hbox, info, shotinfo, mdl, tbl)
 			bone = vic:TranslatePhysBoneToBone(hbox)
 
 			if not bone or bone == -1 then
-				dbg(ply, vic, info, "Fail: PhysObj %d out of range", hbox)
 				return
 			end
 		else
@@ -140,14 +88,12 @@ local function resolveHitbox(ply, whit, vic, hbox, info, shotinfo, mdl, tbl)
 		phys = rag and vic:GetPhysicsObjectNum(hbox) or vic:GetPhysicsObject()
 
 		if not IsValid(phys) then
-			dbg(ply, vic, info, "Fail: Invalid PhysObj")
 			return
 		end
 
 		local pc = CLHR.GetPhysCollides(mdl, rag and hbox + 1 or nil)
 
 		if not pc then
-			dbg(ply, vic, info, "Fail: Invalid PhysCollides")
 			return
 		end
 
@@ -162,21 +108,18 @@ local function resolveHitbox(ply, whit, vic, hbox, info, shotinfo, mdl, tbl)
 		set = vic:GetHitboxSet()
 
 		if not set then
-			dbg(ply, vic, info, "Fail: No hitbox set")
 			return
 		end
 
 		bone = vic:GetHitBoxBone(hbox, set)
 
 		if not bone then
-			dbg(ply, vic, info, "Fail: Hitbox %d out of range", hbox)
 			return
 		end
 
 		mins, maxs = vic:GetHitBoxBounds(hbox, set)
 
 		if not (mins and maxs) then
-			dbg(ply, vic, info, "Fail: Hitbox %d has no bounds", hbox)
 			return
 		end
 
@@ -190,7 +133,6 @@ local function resolveHitbox(ply, whit, vic, hbox, info, shotinfo, mdl, tbl)
 	end
 
 	if not vec then
-		dbg(ply, vic, info, "Fail: Hitpos unreproducible")
 		return
 	end
 
@@ -216,40 +158,32 @@ function CLHR.Validate(ply, whit, lc)
 	local info, vic = whit.info, whit.vic
 
 	if not IsValid(vic) then
-		dbg(ply, vic, info, "Fail: Invalid victim")
 		return
 	end
 
 	local shotinfo = whit.shotinfo
 
 	if vic == shotinfo.origvic then
-		if clhr_printshots:GetInt() == 2 then
-			dbg(ply, vic, info, "Fail: Already hit victim")
-		end
 		return
 	end
 
 	local tbl = shotinfo.targets[vic]
 
 	if not tbl then
-		dbg(ply, vic, info, "Fail: Bad victim")
 		return
 	end
 
 	if CLHR.IsDead(vic) then
-		dbg(ply, vic, info, "Fail: Dead victim")
 		return
 	end
 
 	if not IsValid(shotinfo.dmginfo.SetInflictor) then
-		dbg(ply, vic, info, "Fail: Invalid weapon")
 		return
 	end
 
 	local mdl = vic:GetModel()
 
 	if mdl ~= tbl.mdl then
-		dbg(ply, vic, info, "Fail: Victim changed model")
 		return
 	end
 
@@ -262,39 +196,13 @@ function CLHR.Validate(ply, whit, lc)
 	end
 
 	local start = shotinfo.startpos
-
-	if whit.subtick then
-		local vel = ply:GetVelocity()
-		local maxdist = TICKINTERVAL * (
-			vel:LengthSqr() > 1024 ^ 2 and vel:Length() or 1024
-		)
-
-		local td = tracedata
-		td.start = start
-		td.endpos = whit.subtick
-
-		if td.start:DistToSqr(td.endpos) > maxdist * maxdist then
-			td.endpos = td.endpos - td.start
-			td.endpos:Normalize()
-			td.endpos:Mul(maxdist)
-			td.endpos:Add(start)
-		end
-
-		td.filter = ply
-		-- TODO: should probably use a hull trace...?
-		start = util.TraceLine(td).HitPos
-	end
-
 	local hitpos = LocalToWorld(vec, angle_zero, pos, ang)
 
 	local tol, distsqr, lerp
 	local viclagcomp = vic:IsLagCompensated()
 
-	if not (clhr_supertolerant:GetBool() or clhr_subtick:GetBool()) then
+	if not clhr_supertolerant:GetBool() then
 		if start:DistToSqr(hitpos) > info.distsqr then
-			dbg(ply, vic, info, "Fail: Hitpos too far %s > %s",
-				math.Round(start:Distance(hitpos), 2),
-				math.Round(info.distance, 2))
 			return
 		end
 
@@ -344,7 +252,6 @@ function CLHR.Validate(ply, whit, lc)
 		)
 
 		if not planehit then
-			dbg(ply, vic, info, "Fail: Hitpos is behind startpos")
 			return dolagcomp
 		end
 
@@ -364,9 +271,6 @@ function CLHR.Validate(ply, whit, lc)
 			) + TICKRATE * max(0.1, lerp))
 
 			if distsqr > tol * tol then
-				dbg(ply, vic, info, "Fail: Exceeded tolerance check %s > %s",
-					math.Round(sqrt(distsqr), 2),
-					math.Round(tol, 2))
 				return dolagcomp
 			end
 		end
@@ -391,16 +295,10 @@ function CLHR.Validate(ply, whit, lc)
 		local retried
 
 		if trace.HitNonWorld and trace.Hit then
-			-- ragdolls, dropped guns, dropped hats can block legitimate shots
+			-- ragdolls and dropped guns can block legitimate shots
 			local tent = trace.Entity
 
-			if tent:IsRagdoll()
-				or tent:IsWeapon()
-				or tent.Base == "base_ammo_ttt"
-				or tent.Wearer == vic
-				and tent.GetBeingWorn
-				and not tent:GetBeingWorn()
-			then
+			if tent:IsRagdoll() or tent:IsWeapon() then
 				if istable(td.filter) then
 					table.insert(td.filter, tent)
 				else
@@ -434,23 +332,6 @@ function CLHR.Validate(ply, whit, lc)
 		end
 
 		if not retried then
-			if clhr_printshots:GetBool() then
-				local e = trace.Entity
-				local reason
-				if start:DistToSqr(trace.HitPos) > start:DistToSqr(endpos) then
-					reason = "Fail: Trace missed"
-				elseif trace.HitWorld then
-					reason = "Fail: Trace obstructed by world"
-				elseif trace.Hit then
-					reason = ("Fail: Trace obstructed by [%d]%s"):format(
-						e:EntIndex(), e:IsPlayer() and e:Nick() or e:GetClass()
-					)
-				else
-					reason = "Fail: Trace hit nothing"
-				end
-				dbg(ply, vic, info, reason)
-			end
-
 			return dolagcomp
 		end
 	end
@@ -470,14 +351,6 @@ function CLHR.Validate(ply, whit, lc)
 
 	if not info.lasthit[vic] then
 		info.lasthit[vic] = shotinfo
-	end
-
-	if distsqr then
-		dbg(ply, vic, info, "Success! %s < %s",
-			math.Round(sqrt(distsqr), 2),
-			math.Round(tol, 2))
-	else
-		dbg(ply, vic, info, "Success!")
 	end
 
 	return dolagcomp, shotinfo

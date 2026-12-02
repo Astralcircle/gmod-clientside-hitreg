@@ -1,11 +1,5 @@
 AddCSLuaFile()
-AddCSLuaFile("clhr/cami.lua")
-AddCSLuaFile("clhr/sh_debug.lua")
 AddCSLuaFile("clhr/cl_clhr.lua")
-AddCSLuaFile("clhr/cl_subtick.lua")
-AddCSLuaFile("clhr/cl_debug.lua")
-include("clhr/cami.lua")
-include("clhr/sh_debug.lua")
 
 local CLHR = CLHR
 
@@ -25,14 +19,6 @@ local clhr_shotguns = CreateConVar(
 local clhr_targetbits = CreateConVar(
 	"clhr_targetbits", "255", FCVAR_ARCHIVE + FCVAR_REPLICATED,
 	"1 = players, 2 = npcs, 4 = nextbots, 8 = vehicles, 16 = weapons, 32 = ragdolls, 64 = props, 128 = other"
-)
-local clhr_subtick = CreateConVar(
-	"clhr_subtick", "0", FCVAR_ARCHIVE + FCVAR_REPLICATED,
-	"subtick hitreg simulation (very experimental, not recommended)"
-)
-local clhr_subtick_aimcorrect = CreateConVar(
-	"clhr_subtick_aimcorrect", "1", FCVAR_ARCHIVE + FCVAR_REPLICATED,
-	"also override bullet direction to track the predicted target's bone position at fire time."
 )
 
 local propclasses = {
@@ -75,11 +61,8 @@ end
 
 if CLIENT then
 	include("clhr/cl_clhr.lua")
-	include("clhr/cl_subtick.lua")
-	include("clhr/cl_debug.lua")
 else
 	include("clhr/sv_clhr.lua")
-	include("clhr/sv_debug.lua")
 end
 
 -- prevent replay attacks
@@ -123,10 +106,6 @@ hook.Add("EntityFireBullets", "CLHR_EntityFireBullets", function(ply, data)
 	if ply == GetPredictionPlayer() and not ply:IsBot() then
 		if CLHR.IgnoreBulletPlayer == ply and CLHR.IgnoreBulletTime == CurTime() then
 			return false
-		end
-
-		if CLHR.Subtick and clhr_subtick:GetBool() then
-			CLHR.Subtick.OnFireBullets(ply, data)
 		end
 
 		if ply.CLHR_fixedShootPos and ply:Alive() and data.Src == ply:GetShootPos() then
@@ -180,44 +159,26 @@ hook.Add("EntityFireBullets", "CLHR_EntityFireBullets", function(ply, data)
 			return
 		end
 
-		local fixedshotgun
+		local shotgun = false
 
 		if (data.Num or 1) ~= 1 then
 			if data.Num > CLHR.MAX_SHOTGUN_PELLETS or not clhr_shotguns:GetBool() then
 				return
 			end
 
-			fixedshotgun = false
+			shotgun = true
 		end
 
 		local wep = ply:GetActiveWeapon()
 
-		if IsValid(wep) then
-			if wep.CLHR_Disabled or CLHR.Exceptions[wep:GetClass()] then
-				return
-			end
-
-			if (data.Num or 1) == 1 then
-				if wep.Base == "weapon_ttt_fof_base" then -- fot shotguns
-					if (wep.Primary and wep.Primary.NumShots or 1) ~= 1 then
-						fixedshotgun = 1
-					end
-				elseif wep.Base == "weapon_tttbase" then -- tttwr shotguns
-					if wep.ShotgunNumShots and wep.ShotgunSpread then
-						fixedshotgun = 2
-					end
-				end
-
-				if fixedshotgun and not clhr_shotguns:GetBool() then
-					return
-				end
-			end
+		if IsValid(wep) and (wep.CLHR_Disabled or CLHR.Exceptions[wep:GetClass()]) then
+			return
 		end
 
 		if hook.Run("CLHR.PreApply", ply, data) == false then
 			return
 		end
 
-		return CLHR.OnFireBullets(ply, data, wep, fixedshotgun, cmd, lastShotCmd, tick)
+		return CLHR.OnFireBullets(ply, data, wep, shotgun, cmd, lastShotCmd, tick)
 	end
 end, HOOK_LOW)
