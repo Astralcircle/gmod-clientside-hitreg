@@ -1,6 +1,7 @@
 local CLHR = CLHR
 
 local sqrt, ceil, max = math.sqrt, math.ceil, math.max
+local vector_one = Vector(1, 1, 1)
 
 local clhr_supertolerant = GetConVar("clhr_supertolerant")
 local clhr_tolerance = GetConVar("clhr_tolerance")
@@ -47,7 +48,7 @@ local function calctolerance(e, hbox, set, bone)
 	if e:HasBoneManipulations() and (
 		e:GetManipulateBonePosition(bone) ~= vector_origin
 		or e:GetManipulateBoneAngles(bone) ~= angle_zero
-		or e:GetManipulateBoneScale(bone) ~= vector_origin
+		or e:GetManipulateBoneScale(bone) ~= vector_one
 		or e:GetManipulateBoneJiggle(bone) ~= 0
 	) then
 		return 64
