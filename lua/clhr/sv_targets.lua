@@ -115,9 +115,7 @@ end
 
 local function isdead(e)
 	if e:IsPlayer() then
-		if not e:Alive()
-			or GAMEMODE_NAME == "terrortown" and not e:IsTerror() -- ttt spectators are "alive"
-		then
+		if not e:Alive() then
 			return true
 		end
 	elseif e:Health() <= 0

@@ -226,27 +226,17 @@ local function callback(ply, trace, dmginfo, info)
 	end
 end
 
-local info
-
-function CLHR.OnFireBullets(ply, data, wep, fixedshotgun, cmd, lastShotCmd)
+function CLHR.OnFireBullets(ply, data, wep, shotgun, cmd, lastShotCmd)
 	if cmd == lastShotCmd then
-		if not fixedshotgun
-			or not info
-			or info.cmd ~= cmd
-			or info.wep ~= wep
-			or info.src ~= data.Src
-		then
-			return
-		end
-	else
-		info = {
-			cmd = cmd,
-			shots = -1,
-			wep = wep,
-			src = data.Src or Vector(),
-			shotgun = fixedshotgun ~= nil,
-		}
+		return
 	end
+
+	local info = {
+		cmd = cmd,
+		shots = -1,
+		src = data.Src or Vector(),
+		shotgun = shotgun,
+	}
 
 	if data.CLHR_Subtick then
 		info.subtick = data.CLHR_Subtick

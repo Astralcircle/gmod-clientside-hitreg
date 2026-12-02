@@ -176,44 +176,26 @@ hook.Add("EntityFireBullets", "CLHR_EntityFireBullets", function(ply, data)
 			return
 		end
 
-		local fixedshotgun
+		local shotgun = false
 
 		if (data.Num or 1) ~= 1 then
 			if data.Num > CLHR.MAX_SHOTGUN_PELLETS or not clhr_shotguns:GetBool() then
 				return
 			end
 
-			fixedshotgun = false
+			shotgun = true
 		end
 
 		local wep = ply:GetActiveWeapon()
 
-		if IsValid(wep) then
-			if wep.CLHR_Disabled or CLHR.Exceptions[wep:GetClass()] then
-				return
-			end
-
-			if (data.Num or 1) == 1 then
-				if wep.Base == "weapon_ttt_fof_base" then -- fot shotguns
-					if (wep.Primary and wep.Primary.NumShots or 1) ~= 1 then
-						fixedshotgun = 1
-					end
-				elseif wep.Base == "weapon_tttbase" then -- tttwr shotguns
-					if wep.ShotgunNumShots and wep.ShotgunSpread then
-						fixedshotgun = 2
-					end
-				end
-
-				if fixedshotgun and not clhr_shotguns:GetBool() then
-					return
-				end
-			end
+		if IsValid(wep) and (wep.CLHR_Disabled or CLHR.Exceptions[wep:GetClass()]) then
+			return
 		end
 
 		if hook.Run("CLHR.PreApply", ply, data) == false then
 			return
 		end
 
-		return CLHR.OnFireBullets(ply, data, wep, fixedshotgun, cmd, lastShotCmd, tick)
+		return CLHR.OnFireBullets(ply, data, wep, shotgun, cmd, lastShotCmd, tick)
 	end
 end, HOOK_LOW)

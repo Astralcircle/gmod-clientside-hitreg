@@ -41,27 +41,8 @@ end
 CLHR.GetInterp = getinterp
 
 local function calctolerance(e, hbox, set, bone)
-	if set and e:IsPlayer() then
-		local crt = CurTime()
-		local hitgroup = e:GetHitBoxHitGroup(hbox, set)
-
-		if hitgroup == HITGROUP_RIGHTLEG then
-			if TTT_FOF and crt < e:GetNW2Float("TTT_FOF_Kicking") then
-				return 64
-			end
-		elseif hitgroup == HITGROUP_HEAD
-			or hitgroup == HITGROUP_CHEST
-			or hitgroup == HITGROUP_LEFTARM
-			or hitgroup == HITGROUP_RIGHTARM
-		then
-			if crt < (e.CLHR_tttGesture or 0) then
-				return 64
-			end
-		end
-
-		if crt < (e.CLHR_airDuck or 0) then
-			return 36
-		end
+	if set and e:IsPlayer() and CurTime() < (e.CLHR_airDuck or 0) then
+		return 36
 	end
 
 	if e:HasBoneManipulations() and (
@@ -338,16 +319,10 @@ function CLHR.Validate(ply, whit, lc)
 		local retried
 
 		if trace.HitNonWorld and trace.Hit then
-			-- ragdolls, dropped guns, dropped hats can block legitimate shots
+			-- ragdolls and dropped guns can block legitimate shots
 			local tent = trace.Entity
 
-			if tent:IsRagdoll()
-				or tent:IsWeapon()
-				or tent.Base == "base_ammo_ttt"
-				or tent.Wearer == vic
-				and tent.GetBeingWorn
-				and not tent:GetBeingWorn()
-			then
+			if tent:IsRagdoll() or tent:IsWeapon() then
 				if istable(td.filter) then
 					table.insert(td.filter, tent)
 				else

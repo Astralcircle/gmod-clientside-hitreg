@@ -125,40 +125,23 @@ local function callback(ply, trace, dmginfo, info)
 	end
 end
 
-function CLHR.OnFireBullets(ply, data, wep, fixedshotgun, cmd, lastShotCmd, tick)
+function CLHR.OnFireBullets(ply, data, wep, shotgun, cmd, lastShotCmd, tick)
 	local crt = CurTime()
 	local info = ply.CLHR_bulletInfo
 
-	if fixedshotgun then
-		if info and info.crt == crt and (
-			info.cmd ~= cmd
-			or info.wep ~= wep
-			or info.src ~= data.Src
-		) then
-			return
-		end
-	else
-		if info then
-			if info.crt == crt then
-				return
-			end
-			info = nil
-		end
-
-		if cmd == lastShotCmd then
-			return
-		end
+	if cmd == lastShotCmd or info and info.crt == crt then
+		return
 	end
 
 	local hasDistance = data.Distance and data.Distance > 0
 	local distance = hasDistance and data.Distance or MAX_TRACE_LENGTH
 
-	info = info or {
+	info = {
 		cmd = cmd,
 		crt = crt,
 		wep = wep,
 		src = data.Src or Vector(),
-		cb = fixedshotgun ~= 2 and data.Callback,
+		cb = data.Callback,
 		distance = distance,
 		distsqr = distance * distance,
 		ignore = data.IgnoreEntity,
