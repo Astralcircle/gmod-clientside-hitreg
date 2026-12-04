@@ -157,33 +157,33 @@ function CLHR.Validate(ply, whit, lc)
 	local info, vic = whit.info, whit.vic
 
 	if not IsValid(vic) then
-		return
+		return lc
 	end
 
 	local shotinfo = whit.shotinfo
 
-	if vic == shotinfo.origvic then
-		return
+	if not shotinfo or vic == shotinfo.origvic then
+		return lc
 	end
 
 	local tbl = shotinfo.targets[vic]
 
 	if not tbl then
-		return
+		return lc
 	end
 
 	if CLHR.IsDead(vic) then
-		return
+		return lc
 	end
 
 	if not IsValid(shotinfo.dmginfo.SetInflictor) then
-		return
+		return lc
 	end
 
 	local mdl = vic:GetModel()
 
 	if mdl ~= tbl.mdl then
-		return
+		return lc
 	end
 
 	local hbox = whit.hbox
@@ -191,7 +191,7 @@ function CLHR.Validate(ply, whit, lc)
 	local vec, pos, ang, bone, set, phys, rag = resolveHitbox(ply, whit, vic, hbox, info, shotinfo, mdl, tbl)
 
 	if not vec then
-		return
+		return lc
 	end
 
 	local start = shotinfo.startpos
@@ -202,7 +202,7 @@ function CLHR.Validate(ply, whit, lc)
 
 	if not clhr_supertolerant:GetBool() then
 		if start:DistToSqr(hitpos) > info.distsqr then
-			return
+			return lc
 		end
 
 		if viclagcomp then
@@ -225,10 +225,11 @@ function CLHR.Validate(ply, whit, lc)
 		tol = max(tol, CLHR.CalcTolerance(vic, hbox, set, bone) or tol)
 	end
 
-	local dolagcomp = viclagcomp
+	local dolagcomp = lc or false
 
-	if dolagcomp and not lc then
+	if viclagcomp and not dolagcomp then
 		ply:LagCompensation(true)
+		dolagcomp = true
 	end
 
 	local bpos, bang
@@ -309,6 +310,7 @@ function CLHR.Validate(ply, whit, lc)
 
 				if vic == util.TraceLine(td).Entity then
 					retried = true
+					trace = output_tab_2
 				end
 
 				td.output = output_tab
@@ -316,11 +318,15 @@ function CLHR.Validate(ply, whit, lc)
 		end
 
 		-- TODO: trace sometimes fails for no apparent reason...
-		if not retried and dolagcomp then
+		if not retried and viclagcomp and dolagcomp then
 			ply:LagCompensation(false)
 			dolagcomp = false
 
-			bpos, bang = vic:GetBonePosition(bone)
+			if phys and not rag then
+				bpos, bang = vic:GetPos(), vic:GetAngles()
+			else
+				bpos, bang = vic:GetBonePosition(bone)
+			end
 
 			if bpos and bang then
 				endpos = LocalToWorld(vec, angle_zero, bpos, bang)
@@ -334,6 +340,7 @@ function CLHR.Validate(ply, whit, lc)
 
 				if vic == util.TraceLine(td).Entity then
 					retried = true
+					trace = output_tab_2
 				end
 
 				td.output = output_tab

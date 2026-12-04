@@ -34,6 +34,11 @@ local MAX_PENDING_HITS = CLHR.MAX_PENDING_HITS
 
 local function setwanthit(ply, info, shots, vic, hbox, norm, normdist)
 	local shotinfo = info[shots]
+
+	if not shotinfo then
+		return
+	end
+
 	info[shots] = nil
 
 	local whit = ply.CLHR_wantHit
@@ -61,7 +66,7 @@ local function callback(ply, trace, dmginfo, info)
 		return
 	end
 
-	if trace.StartPos ~= info.src then
+	if trace.StartPos ~= info.src or ply ~= GetPredictionPlayer() then
 		return
 	end
 
@@ -70,7 +75,6 @@ local function callback(ply, trace, dmginfo, info)
 	if trace.HitNonWorld
 		and bit.band(trace.Contents, CONTENTS_HITBOX) ~= 0
 		and not CLHR.IsFrozenPhys(trace.Entity)
-		or ply ~= GetPredictionPlayer()
 	then
 		return
 	end
@@ -110,14 +114,21 @@ local function callback(ply, trace, dmginfo, info)
 	-- there's a pending early hit waiting to be promoted to a wanted hit
 	local ehit, prev = ply.CLHR_earlyHit
 	while ehit do
+		local nxt = ehit.nxt
+
 		if ehit.shots == info.shots and ehit.cmd == info.cmd then
 			if prev then
-				prev.nxt = ehit.nxt
+				prev.nxt = nxt
+			else
+				ply.CLHR_earlyHit = nxt
 			end
+
 			setwanthit(ply, info, info.shots, ehit.vic, ehit.hbox, ehit.norm, ehit.normdist)
+		else
+			prev = ehit
 		end
-		prev = ehit
-		ehit = ehit.nxt
+
+		ehit = nxt
 	end
 end
 
@@ -187,6 +198,10 @@ net.Receive("CLHR", function(_, ply)
 		local norm = net.ReadNormal()
 
 		local normdist = idx > maxplayers and net.ReadBool() and net.ReadFloat() or nil
+
+		if normdist and not (normdist >= 0 and normdist <= MAX_TRACE_LENGTH) then
+			normdist = nil
+		end
 
 		vic = vic and idx == lastidx and vic or Entity(idx)
 
