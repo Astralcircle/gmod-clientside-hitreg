@@ -12,7 +12,7 @@ hook.Add("EntityTakeDamage", "CLHR_AccumulateDamage", function(vic, dmginfo)
 	if vic ~= info.vic
 		or dmginfo:GetAttacker() ~= info.ply
 		or dmginfo:GetInflictor() ~= info.infl
-		or CurTime() ~= info.crt
+		or CurTime() ~= info.applycrt
 	then
 		return
 	end
@@ -88,12 +88,12 @@ local function applyhit(ply, h)
 		if dir:LengthSqr() < 1e-6 then
 			dir = (trace.HitPos - trace.StartPos):GetNormalized()
 		end
-		dmginfo:SetDamageForce(dir * (info.force or 0) * phys:GetMass())
+		dmginfo:SetDamageForce(dir * (info.force or 1) * phys:GetMass())
 	end
 
 	info.ply = ply
 	info.infl = dmginfo:GetInflictor()
-	info.crt = CurTime()
+	info.applycrt = CurTime()
 	info.vic = vic
 	info.add = h ~= info.lasthit[vic]
 
