@@ -57,8 +57,7 @@ end
 
 CLHR.CalcTolerance = calctolerance
 
-local output_tab, output_tab_2 = {}, {}
-local tracedata = { mask = MASK_SHOT, output = output_tab }
+local tracedata = { mask = MASK_SHOT }
 
 local function resolveHitbox(ply, whit, vic, hbox, info, shotinfo, mdl, tbl)
 	local pos, ang = tbl.pos[1 + hbox], tbl.ang[1 + hbox]
@@ -305,15 +304,12 @@ function CLHR.Validate(ply, whit, lc)
 					td.filter = {ply, tent}
 				end
 
-				-- Prevent overwriting of the original trace
-				td.output = output_tab_2
+				local retrace = util.TraceLine(td)
 
-				if vic == util.TraceLine(td).Entity then
+				if vic == retrace.Entity then
 					retried = true
-					trace = output_tab_2
+					trace = retrace
 				end
-
-				td.output = output_tab
 			end
 		end
 
@@ -335,15 +331,12 @@ function CLHR.Validate(ply, whit, lc)
 				td.endpos:Mul(info.distance)
 				td.endpos:Add(start)
 
-				-- Prevent overwriting of the original trace
-				td.output = output_tab_2
+				local retrace = util.TraceLine(td)
 
-				if vic == util.TraceLine(td).Entity then
+				if vic == retrace.Entity then
 					retried = true
-					trace = output_tab_2
+					trace = retrace
 				end
-
-				td.output = output_tab
 			end
 		end
 
