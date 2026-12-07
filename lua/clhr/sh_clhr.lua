@@ -143,10 +143,6 @@ hook.Add("EntityFireBullets", "CLHR_EntityFireBullets", function(ply, data)
 		if tick < (ply.CLHR_lastTick or -1) then
 			if SERVER then
 				ply:LagCompensation(false) -- trolled
-
-				print(("[CLHR] Player sent a tick count lower than previous %d < %d (%s %s)"):format(
-					tick, ply.CLHR_lastTick or 0, ply:SteamID(), ply:Nick()
-				))
 			end
 
 			return
