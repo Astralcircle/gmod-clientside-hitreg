@@ -8,10 +8,6 @@ CLHR.MAX_PENDING_HITS = 32
 CLHR.MAX_SHOTGUN_PELLETS = 32
 CLHR.maxplayers = game.MaxPlayers()
 
-local clhr_enabled = CreateConVar(
-	"clhr_enabled", "1", FCVAR_ARCHIVE + FCVAR_REPLICATED + FCVAR_NOTIFY,
-	"toggle for clientside hit registration."
-)
 local clhr_shotguns = CreateConVar(
 	"clhr_shotguns", "1", FCVAR_ARCHIVE + FCVAR_REPLICATED,
 	"allow shotguns to use clientside hitreg"
@@ -99,10 +95,6 @@ hook.Add("SetupMove", "CLHR_SetupMove_ShootPos", function(ply, mv, ucmd)
 end)
 
 hook.Add("EntityFireBullets", "CLHR_EntityFireBullets", function(ply, data)
-	if not clhr_enabled:GetBool() then
-		return
-	end
-
 	if ply == GetPredictionPlayer() and not ply:IsBot() then
 		if CLHR.IgnoreBulletPlayer == ply and CLHR.IgnoreBulletTime == CurTime() then
 			return false

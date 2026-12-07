@@ -20,7 +20,6 @@ CreateConVar(
 	"clhr_nofirebulletsincallback", "0", FCVAR_ARCHIVE,
 	"prevent bullets from being fired inside the callbacks of client-registered hits"
 )
-local clhr_enabled = GetConVar("clhr_enabled")
 
 util.AddNetworkString("CLHR")
 
@@ -178,10 +177,6 @@ hook.Add("PlayerPostThink", "CLHR_Cleanup", function(ply)
 end)
 
 net.Receive("CLHR", function(_, ply)
-	if not clhr_enabled:GetBool() then
-		return
-	end
-
 	local cmd = net.ReadUInt(31)
 	local info = ply.CLHR_bulletInfo
 	local vic, lastidx, lasthbox
